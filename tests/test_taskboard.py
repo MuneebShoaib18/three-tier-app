@@ -1,12 +1,18 @@
 import uuid
 
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 
 def wait(page):
-    return WebDriverWait(page, 10)
+    # The page redraws the list after every change, so retry on stale elements.
+    return WebDriverWait(page, 10, ignored_exceptions=[StaleElementReferenceException])
+
+
+def click(page, locator):
+    wait(page).until(lambda d: d.find_element(*locator).click() or True)
 
 
 def row(title):
@@ -26,7 +32,7 @@ def add_task(page):
 
 
 def delete_task(page, title):
-    wait(page).until(EC.element_to_be_clickable(button(title, "delete"))).click()
+    click(page, button(title, "delete"))
     wait(page).until(EC.invisibility_of_element_located(row(title)))
 
 
@@ -47,7 +53,7 @@ def test_add_task(page):
 
 def test_mark_task_done(page):
     title = add_task(page)
-    page.find_element(*button(title, "toggle")).click()
+    click(page, button(title, "toggle"))
     wait(page).until(lambda d: "done" in d.find_element(*row(title)).get_attribute("class").split())
     delete_task(page, title)
 
